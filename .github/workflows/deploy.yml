@@ -130,8 +130,12 @@ jobs:
           docker pull ghcr.io/watsonlimprevil/finance-backend:latest
           docker pull ghcr.io/watsonlimprevil/finance-frontend:latest
 
+          cd /root/finance-app
+
+          git pull origin master
           docker compose pull
-          docker compose up -d
+
+          docker compose up -d --remove-orphans
 
           docker ps
           "
