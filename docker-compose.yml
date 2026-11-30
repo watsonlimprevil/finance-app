@@ -7,7 +7,7 @@ services:
     ports:
       - "5000:3000"
     env_file:
-      - ./finance-backend/.env
+      - ./finance-app/finance-backend/.env
     networks:
       - app-network
 
