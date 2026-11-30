@@ -6,7 +6,7 @@ services:
     container_name: finance-backend
     ports:
       - "5000:3000"
-    environment:
+    env_file:
       - ./finance-backend/.env
     networks:
       - app-network
