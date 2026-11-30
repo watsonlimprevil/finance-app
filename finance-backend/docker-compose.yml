@@ -1,6 +1,6 @@
 services:
   backend:
-    build: .
+    image: ghcr.io/watsonlimprevil/finance-backend:v1
     container_name: finance-backend
     ports:
       - "5000:5000"

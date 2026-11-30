@@ -1,119 +1,24 @@
-name: Deploy Finance App
+name: Finance App CD
 
 on:
-  push:
-    branches:
-      - master
+  workflow_run:
+    workflows: ["Finance App CI"]
+    types:
+      - completed
 
 jobs:
-  build:
-    runs-on: ubuntu-latest
-
-    steps:
-      - name: Checkout Repo
-        uses: actions/checkout@v4
-
-      - name: Setup Node
-        uses: actions/setup-node@v4
-        with:
-          node-version: 22
-
-      - name: Install Frontend Dependencies
-        run: |
-          cd finance-frontend
-          npm ci
-
-      - name: Build Frontend
-        run: |
-          cd finance-frontend
-          npm run build
-
-      - name: Install Backend Dependencies
-        run: |
-          cd finance-backend
-          npm ci
-
-  validate:
-    needs: build
-    runs-on: ubuntu-latest
-
-    steps:
-      - name: Checkout Repo
-        uses: actions/checkout@v4
-
-      - name: Validate Docker Compose
-        run: |
-          docker compose config
-
-  test-ghcr-auth:
-    runs-on: ubuntu-latest
-
-    steps:
-      - name: Test GHCR Login
-        run: |
-          echo "${{ secrets.GHCR_TOKEN }}" | docker login ghcr.io -u ${{ secrets.GHCR_USERNAME }} --password-stdin
-
-  codeql-analysis:
-    needs: validate
-    runs-on: ubuntu-latest
-
-    permissions:
-      actions: read
-      contents: read
-      security-events: write
-
-    strategy:
-      fail-fast: false
-
-    steps:
-      - name: Checkout Repo
-        uses: actions/checkout@v4
-
-      - name: Initialize codeql
-        uses: github/codeql-action/init@v3
-        with:
-          languages: javascript
-
-      - name: Autobuild
-        uses: github/codeql-action/autobuild@v3
-
-      - name: Perform CodeQL Analysis
-        uses: github/codeql-action/analyze@v3
-
-  security-scan:
-    needs: codeql-analysis
-    runs-on: ubuntu-latest
-
-    steps:
-      - name: Checkout Repo
-        uses: actions/checkout@v4
-
-      - name: Setup Node
-        uses: actions/setup-node@v4
-        with:
-          node-version: 22
-
-      - name: Audit Backend Dependencies
-        run: |
-          cd finance-backend
-          npm audit --audit-level=high
-
-      - name: Audit Frontend Dependencies
-        run: |
-          cd finance-frontend
-          npm audit --audit-level=high
-
   build-backend-image:
-    needs: security-scan
+    if: ${{ github.event.workflow_run.conclusion == 'success' }}
     runs-on: ubuntu-latest
 
     steps:
-      - name: Checkout Repo
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v4
 
       - name: Login To GHCR
         run: |
-          echo "${{ secrets.GHCR_TOKEN }}" | docker login ghcr.io -u ${{ secrets.GHCR_USERNAME }} --password-stdin
+          echo "${{ secrets.GHCR_TOKEN }}" | docker login ghcr.io \
+          -u "${{ secrets.GHCR_USERNAME }}" \
+          --password-stdin
 
       - name: Build Backend Image
         run: |
@@ -126,36 +31,37 @@ jobs:
       - name: Push Backend Image
         run: |
           docker push ghcr.io/watsonlimprevil/finance-backend:latest
-
           docker push ghcr.io/watsonlimprevil/finance-backend:${{ github.sha }}
 
   build-frontend-image:
-    needs: security-scan
+    if: ${{ github.event.workflow_run.conclusion == 'success' }}
     runs-on: ubuntu-latest
 
     steps:
-      - name: Checkout Repo
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v4
 
       - name: Login To GHCR
         run: |
-          echo "${{ secrets.GHCR_TOKEN }}" | docker login ghcr.io -u ${{ secrets.GHCR_USERNAME }} --password-stdin
+          echo "${{ secrets.GHCR_TOKEN }}" | docker login ghcr.io \
+          -u "${{ secrets.GHCR_USERNAME }}" \
+          --password-stdin
 
       - name: Build Frontend Image
         run: |
           docker build \
-            -t ghcr.io/watsonlimprevil/finance-frontend:latest \
-            -t ghcr.io/watsonlimprevil/finance-frontend:${{ github.sha }} \
-            -f finance-frontend/Dockerfile \
-            ./finance-frontend
+          -t ghcr.io/watsonlimprevil/finance-frontend:latest \
+          -t ghcr.io/watsonlimprevil/finance-frontend:${{ github.sha }} \
+          -f finance-frontend/Dockerfile \
+          ./finance-frontend
 
       - name: Push Frontend Image
         run: |
           docker push ghcr.io/watsonlimprevil/finance-frontend:latest
-
           docker push ghcr.io/watsonlimprevil/finance-frontend:${{ github.sha }}
 
   container-security-scan:
+    name: Trivy Scan
+
     needs:
       - build-backend-image
       - build-frontend-image
@@ -165,27 +71,36 @@ jobs:
     steps:
       - name: Login To GHCR
         run: |
-          echo "${{ secrets.GHCR_TOKEN }}" | docker login ghcr.io -u ${{ secrets.GHCR_USERNAME }} --password-stdin
+          echo "${{ secrets.GHCR_TOKEN }}" | docker login ghcr.io \
+          -u "${{ secrets.GHCR_USERNAME }}" \
+          --password-stdin
 
+      - name: Pull Backend Image
+        run: |
           docker pull ghcr.io/watsonlimprevil/finance-backend:latest
 
-      - name: Run Trivy Backend scan
+      - name: Pull Frontend Image
+        run: |
+          docker pull ghcr.io/watsonlimprevil/finance-frontend:latest
+
+      - name: Scan Backend
         uses: aquasecurity/trivy-action@master
         with:
           image-ref: ghcr.io/watsonlimprevil/finance-backend:latest
           format: table
-          severity: "HIGH,CRITICAL"
+          severity: HIGH,CRITICAL
 
-      - name: Run Trivy Frontend scan
+      - name: Scan Frontend
         uses: aquasecurity/trivy-action@master
         with:
           image-ref: ghcr.io/watsonlimprevil/finance-frontend:latest
           format: table
-          severity: "HIGH,CRITICAL"
+          severity: HIGH,CRITICAL
 
   deploy:
-    needs:
-      - container-security-scan
+    name: Deploy To DigitalOcean
+
+    needs: container-security-scan
 
     runs-on: ubuntu-latest
 
@@ -200,41 +115,40 @@ jobs:
         run: |
           ssh-keyscan -H ${{ secrets.SSH_HOST }} >> ~/.ssh/known_hosts
 
-      - name: Deploy Images
+      - name: Deploy Application
         run: |
           ssh -i ~/.ssh/id_ed25519 \
-          ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }} \
-          "
+          ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }} "
           set -e
 
           cd /root/finance-app
 
           docker login ghcr.io \
-          -u "${{ secrets.GHCR_USERNAME }}" \
-          -p "${{ secrets.GHCR_TOKEN }}"
-
+          -u '${{ secrets.GHCR_USERNAME }}' \
+          -p '${{ secrets.GHCR_TOKEN }}'
 
           docker pull ghcr.io/watsonlimprevil/finance-backend:latest
-
           docker pull ghcr.io/watsonlimprevil/finance-frontend:latest
 
           docker compose pull
-
           docker compose up -d
 
           docker ps
           "
 
   verify:
+    name: Verify Deployment
+
     needs: deploy
+
     runs-on: ubuntu-latest
 
     steps:
-      - name: Verify Frontend
+      - name: Frontend Health Check
         run: |
           curl -I https://${{ secrets.SSH_HOST }}
 
-      - name: Verify Backend
+      - name: Backend Health Check
         run: |
           curl -I https://${{ secrets.SSH_HOST }}/api
 
@@ -242,10 +156,6 @@ jobs:
     if: failure()
 
     needs:
-      - build
-      - validate
-      - codeql-analysis
-      - security-scan
       - build-backend-image
       - build-frontend-image
       - container-security-scan
@@ -265,12 +175,10 @@ jobs:
         run: |
           ssh-keyscan -H ${{ secrets.SSH_HOST }} >> ~/.ssh/known_hosts
 
-      - name: Collect Logs
+      - name: Collect Docker Logs
         run: |
           ssh -i ~/.ssh/id_ed25519 \
-          ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }} \
-          "
+          ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }} "
           docker logs finance-backend --tail 50
-
           docker logs finance-frontend --tail 50
           "
