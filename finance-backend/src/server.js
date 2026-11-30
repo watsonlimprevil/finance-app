@@ -42,7 +42,10 @@ app.use(
 );
 
 app.get("/health", (req, res) => {
-  res.json({ status: "ok" });
+  res.status(200).json({
+    status: "healthy",
+    timestamp: new Date(),
+  });
 });
 
 app.use(express.json());
