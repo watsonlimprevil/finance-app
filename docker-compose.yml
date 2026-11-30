@@ -7,7 +7,7 @@ services:
     ports:
       - "5000:3000"
     environment:
-      NODE_ENV: production
+      - ./finance-backend/.env
     networks:
       - app-network
 
