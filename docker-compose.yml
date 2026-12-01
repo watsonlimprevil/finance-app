@@ -4,16 +4,39 @@ services:
   backend:
     image: ghcr.io/watsonlimprevil/finance-backend:latest
     container_name: finance-backend
+
+    restart: unless-stopped
+
+    mem_limit: 512m
+    cpus: 0.50
+
     ports:
       - "5000:3000"
     env_file:
       - ./finance-backend/.env
+
+    healthcheck:
+      test: ["CMD", "wget", "--spider", "-g", "http://localhost:3000/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+      depends_on:
+        postgres:
+          condition: service_started
+
     networks:
       - app-network
 
   frontend:
     image: ghcr.io/watsonlimprevil/finance-frontend:latest
     container_name: finance-frontend
+
+    restart: unless-stopped
+
+    mem_limit: 256m
+    cpus: 0.25
+
     ports:
       - "3000:80"
     depends_on:
@@ -25,6 +48,9 @@ services:
     image: postgres:15
     container_name: finance-postgres
     restart: always
+
+    mem_limit: 512m
+    cpus: 0.50
     environment:
       POSTGRES_USER: finance_user
       POSTGRES_PASSWORD: finance_pass
@@ -33,6 +59,13 @@ services:
       - "5432:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
+
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U finance_user -d finance_db"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+
     networks:
       - app-network
 
@@ -40,6 +73,9 @@ services:
     image: louislam/uptime-kuma:1
     container_name: uptime-kuma
     restart: unless-stopped
+
+    mem_limit: 256m
+    cpus: 0.25
     ports:
       - "3001:3001"
     volumes:
