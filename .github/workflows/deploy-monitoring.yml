@@ -28,11 +28,11 @@ jobs:
           "
           set -e
 
-          cd /root/finance-app/monitoring
+          cd /root/finance-app
 
           git pull origin master
 
-          cd monitoring
+          cd /monitoring
 
           docker compose -f docker-compose.monitoring.yml up -d
 
