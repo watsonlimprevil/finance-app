@@ -32,7 +32,7 @@ jobs:
 
           git pull origin master
 
-          cd /monitoring
+          cd monitoring
 
           docker compose -f docker-compose.monitoring.yml up -d
 
