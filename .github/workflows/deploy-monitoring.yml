@@ -24,7 +24,8 @@ jobs:
       - name: Deploy Monitoring
         run: |
           ssh -i ~/.ssh/id_ed25519 \
-          ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }}"
+          ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }}
+          "
           set -e
 
           cd /root/finance-app
