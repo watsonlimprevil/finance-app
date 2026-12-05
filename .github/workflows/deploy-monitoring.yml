@@ -28,7 +28,7 @@ jobs:
           "
           set -e
 
-          cd /root/finance-app
+          cd /root/finance-app/monitoring
 
           git pull origin master
 
