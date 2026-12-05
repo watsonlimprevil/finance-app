@@ -7,23 +7,37 @@ on:
       - ".github/workflows/deploy-monitoring.yml"
 
 jobs:
-  - name: Deploy Monitoring
-    run: |
-      ssh -i ~/.ssh/id_ed25519 \
-       ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }} << 'EOF'
+  deploy-monitoring:
+    runs-on: ubuntu-latest
 
-      set -e
+    steps:
+      - name: Setup SSH Key
+        run: |
+          mkdir -p ~/.ssh
+          echo "${{ secrets.SSH_PRIVATE_KEY }}" > ~/.ssh/id_ed25519
+          chmod 600 ~/.ssh/id_ed25519
 
-      cd /root/finance-app
+      - name: Add VPS To Known Hosts
+        run: |
+          ssh-keyscan -H ${{ secrets.SSH_HOST }} >> ~/.ssh/known_hosts
 
-      git pull origin master
+      - name: Deploy Monitoring Stack
+        run: |
+          ssh -i ~/.ssh/id_ed25519 \
+          ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }} << 'EOF'
 
-      cd monitoring
+          set -e
 
-      docker compose -f docker-compose.monitoring.yml pull
+          cd /root/finance-app
 
-      docker compose -f docker-compose.monitoring.yml up -d
+          git pull origin master
 
-      docker ps
+          cd monitoring
 
-      EOF
+          docker compose -f docker-compose.monitoring.yml pull
+
+          docker compose -f docker-compose.monitoring.yml up -d
+
+          docker ps
+
+          EOF
