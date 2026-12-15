@@ -144,7 +144,7 @@ export default function Dashboard() {
   }, [page]);
 
   async function confirmDelete() {
-    await api.delete(`/transactions/${deleting.id}`);
+    await api.delete(`api/transactions/${deleting.id}`);
     setDeleting(null);
     reloadAll();
   }
@@ -153,7 +153,7 @@ export default function Dashboard() {
   }
 
   async function loadTrends() {
-    const res = await api.get(`/transactions/trends`);
+    const res = await api.get(`api/transactions/trends`);
 
     const result = res.data;
     setTrends(result.trends);
