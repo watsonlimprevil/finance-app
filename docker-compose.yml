@@ -13,7 +13,7 @@ services:
     ports:
       - "5000:3000"
     env_file:
-      - ./finance-backend/.env
+      - ./finance-backend/.env.backup
 
     healthcheck:
       test: ["CMD", "wget", "--spider", "-q", "http://localhost:3000/health"]
