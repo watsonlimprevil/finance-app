@@ -69,7 +69,7 @@ jobs:
 
       - name: Validate Docker Compose File
         run: |
-          touch finance-backend/.env
+          touch finance-backend/.env.backup
           docker compose config
 
   security-scan:
