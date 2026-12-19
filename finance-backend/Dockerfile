@@ -7,7 +7,6 @@ COPY package*.json ./
 RUN npm ci
 
 COPY . .
-
 RUN npm prune --omit=dev
 
 FROM node:20-alpine

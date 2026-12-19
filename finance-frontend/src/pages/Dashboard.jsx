@@ -66,7 +66,7 @@ export default function Dashboard() {
 
   async function loadUser() {
     try {
-      const result = await api.get("/user/me");
+      const result = await api.get("api/user/me");
       const users = result.data;
       if (!users) {
         console.log("unable to get user");
