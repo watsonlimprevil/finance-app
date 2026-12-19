@@ -66,7 +66,7 @@ export default function Dashboard() {
 
   async function loadUser() {
     try {
-      const result = await api.get("api/user/me");
+      const result = await api.get("/api/user/me");
       const users = result.data;
       if (!users) {
         console.log("unable to get user");
@@ -88,7 +88,7 @@ export default function Dashboard() {
         return;
       }
 
-      await api.post(`/transactions`, data);
+      await api.post(`/api/transactions`, data);
 
       reloadAll(); // refresh dashboard data
     } catch (err) {
@@ -144,7 +144,7 @@ export default function Dashboard() {
   }, [page]);
 
   async function confirmDelete() {
-    await api.delete(`api/transactions/${deleting.id}`);
+    await api.delete(`/api/transactions/${deleting.id}`);
     setDeleting(null);
     reloadAll();
   }
@@ -153,7 +153,7 @@ export default function Dashboard() {
   }
 
   async function loadTrends() {
-    const res = await api.get(`api/transactions/trends`);
+    const res = await api.get(`/api/transactions/trends`);
 
     const result = res.data;
     setTrends(result.trends);
