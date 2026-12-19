@@ -88,7 +88,7 @@ export default function Dashboard() {
         return;
       }
 
-      await api.post(`/api/transactions`, data);
+      await api.post(`/api/transactions/addtransactions`, data);
 
       reloadAll(); // refresh dashboard data
     } catch (err) {

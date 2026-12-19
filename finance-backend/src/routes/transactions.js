@@ -105,7 +105,7 @@ router.get("/", requireAuth, async (req, res) => {
   }
 });
 
-router.post("/", requireAuth, async (req, res) => {
+router.post("/addtransactions", requireAuth, async (req, res) => {
   const { amount, type, category, date, description } = req.body;
   const userId = req.user.userId; // from JWT
   try {
