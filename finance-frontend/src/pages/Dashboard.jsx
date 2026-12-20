@@ -80,13 +80,13 @@ export default function Dashboard() {
 
   async function addTransaction(data) {
     try {
-      const budgetData = await api.get("/api/transactions/budgets");
+      /* const budgetData = await api.get("/api/transactions/budgets");
       if (budgetData.data.budgets.length === 0) {
         setAddTransactionError(
           "need to add a budget for the month before adding any transaction",
         );
         return;
-      }
+      }*/
 
       await api.post(`/api/transactions/addtransactions`, data);
 
